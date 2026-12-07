@@ -1,4 +1,5 @@
-﻿import express from 'express';
+﻿import './workers/ingestion.worker.js';
+import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { env } from './config/env.js';
@@ -29,3 +30,4 @@ async function bootstrap() {
 }
 
 bootstrap();
+
