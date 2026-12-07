@@ -26,7 +26,7 @@
       retries: 5
 
   rag-minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
     container_name: rag-minio
     ports:
       - "9000:9000"
@@ -37,11 +37,6 @@
     command: server /data --console-address ":9001"
     volumes:
       - minio_data:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
   rag-api:
     build:
@@ -69,7 +64,7 @@
       rag-redis:
         condition: service_healthy
       rag-minio:
-        condition: service_healthy
+        condition: service_started
     restart: unless-stopped
 
   rag-worker:
@@ -95,7 +90,7 @@
       rag-redis:
         condition: service_healthy
       rag-minio:
-        condition: service_healthy
+        condition: service_started
     restart: unless-stopped
 
   rag-web:
