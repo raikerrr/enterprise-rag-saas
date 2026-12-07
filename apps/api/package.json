@@ -14,14 +14,6 @@
                  ],
     "author":  "",
     "license":  "ISC",
-    "devEngines":  {
-                       "packageManager":  {
-                                              "name":  "pnpm",
-                                              "version":  "12.26.0",
-                                              "onFail":  "download"
-                                          }
-                   },
-    "packageManager":  "pnpm@12.26.0",
     "type":  "module",
     "dependencies":  {
                          "@ai-sdk/google":  "^4.0.133",
