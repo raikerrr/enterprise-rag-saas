@@ -1,7 +1,7 @@
 ﻿FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json ./
-RUN npm install
+RUN npm install --force
 COPY tsconfig.json ./
 COPY src ./src
 RUN npm run build
@@ -10,7 +10,7 @@ FROM node:22-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 COPY package.json ./
-RUN npm install --omit=dev
+RUN npm install --omit=dev --force
 COPY --from=build /app/dist ./dist
 EXPOSE 5000
 CMD ["node", "dist/server.js"]
