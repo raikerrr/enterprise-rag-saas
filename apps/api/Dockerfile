@@ -1,8 +1,6 @@
 ﻿FROM node:22-alpine AS base
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
 ENV CI=true
-RUN corepack enable
+RUN npm install -g pnpm@10
 
 FROM base AS build
 WORKDIR /app
