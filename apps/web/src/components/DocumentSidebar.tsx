@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   FileText,
   UploadCloud,
@@ -18,40 +18,31 @@ import { API_BASE_URL, KnowledgeDoc, UserProfile } from '@/lib/api';
 interface DocumentSidebarProps {
   token: string;
   user: UserProfile;
+  docs: KnowledgeDoc[];
+  onRefreshDocs: () => Promise<void>;
+  onRemoveDocLocal: (docId: string) => void;
   onLogout: () => void;
 }
 
-export default function DocumentSidebar({ token, user, onLogout }: DocumentSidebarProps) {
-  const [docs, setDocs] = useState<KnowledgeDoc[]>([]);
+export default function DocumentSidebar({
+  token,
+  user,
+  docs,
+  onRefreshDocs,
+  onRemoveDocLocal,
+  onLogout,
+}: DocumentSidebarProps) {
   const [uploading, setUploading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [uploadError, setUploadError] = useState('');
 
-  const fetchDocuments = useCallback(async () => {
-    try {
-      const res = await fetch(`${API_BASE_URL}/documents`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setDocs(data.documents || []);
-      }
-    } catch (err) {
-      console.error('Failed to fetch docs:', err);
-    }
-  }, [token]);
-
-  useEffect(() => {
-    fetchDocuments();
-  }, [fetchDocuments]);
-
   useEffect(() => {
     const hasActiveJobs = docs.some((d) => d.status === 'pending' || d.status === 'processing');
     if (!hasActiveJobs) return;
-    const timer = setInterval(fetchDocuments, 2500);
+    const timer = setInterval(onRefreshDocs, 2500);
     return () => clearInterval(timer);
-  }, [docs, fetchDocuments]);
+  }, [docs, onRefreshDocs]);
 
   async function processFileUpload(file: File) {
     if (file.type !== 'application/pdf') {
@@ -90,7 +81,7 @@ export default function DocumentSidebar({ token, user, onLogout }: DocumentSideb
 
       if (!ingestRes.ok) throw new Error('Failed to queue document ingestion');
 
-      await fetchDocuments();
+      await onRefreshDocs();
     } catch (err: any) {
       setUploadError(err.message || 'Upload failed');
     } finally {
@@ -112,7 +103,7 @@ export default function DocumentSidebar({ token, user, onLogout }: DocumentSideb
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to delete document');
 
-      setDocs((prev) => prev.filter((item) => item._id !== doc._id));
+      onRemoveDocLocal(doc._id);
     } catch (err: any) {
       setUploadError(err.message || 'Delete failed');
     } finally {
