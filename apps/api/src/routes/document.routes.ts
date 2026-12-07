@@ -92,7 +92,7 @@ router.delete('/:id', requireAuth, async (req: AuthRequest, res) => {
     const orgId = req.user!.orgId;
     const documentId = req.params.id;
 
-    if (!mongoose.Types.ObjectId.isValid(documentId)) {
+    if (!mongoose.Types.ObjectId.isValid(String(documentId))) {
       res.status(400).json({ error: 'Invalid document ID' });
       return;
     }
@@ -113,7 +113,7 @@ router.delete('/:id', requireAuth, async (req: AuthRequest, res) => {
 
     // Step B: Delete all associated vector chunks in MongoDB
     const chunkDeleteRes = await DocumentChunk.deleteMany({
-      documentId: new mongoose.Types.ObjectId(documentId),
+      documentId: new mongoose.Types.ObjectId(String(documentId)),
       orgId: new mongoose.Types.ObjectId(orgId),
     });
 
@@ -136,4 +136,5 @@ router.delete('/:id', requireAuth, async (req: AuthRequest, res) => {
 });
 
 export default router;
+
 
