@@ -99,6 +99,8 @@ router.post('/', requireAuth, tenantRateLimit(20, 60), async (req: AuthRequest, 
           res.setHeader('X-Cache', 'HIT');
           res.setHeader('X-Citations', encodeURIComponent(JSON.stringify(entry.citations)));
           res.setHeader('Access-Control-Expose-Headers', 'X-Citations, X-Cache');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
 
           // Stream cached response in AI SDK UIMessage format so frontend works seamlessly
           const stream = createUIMessageStream({
@@ -173,6 +175,8 @@ router.post('/', requireAuth, tenantRateLimit(20, 60), async (req: AuthRequest, 
     res.setHeader('X-Cache', 'MISS');
     res.setHeader('X-Citations', encodeURIComponent(JSON.stringify(citations)));
     res.setHeader('Access-Control-Expose-Headers', 'X-Citations, X-Cache');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
 
     const modelMessages = await convertToModelMessages(messages as UIMessage[]);
 
@@ -234,3 +238,4 @@ router.get('/history/:sessionId', requireAuth, async (req: AuthRequest, res) => 
 });
 
 export default router;
+
