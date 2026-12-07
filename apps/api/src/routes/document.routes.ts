@@ -5,7 +5,7 @@ import { Queue } from 'bullmq';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { requireAuth, AuthRequest } from '../middleware/auth.js';
-import { s3Client } from '../config/s3.js';
+import { s3Client, s3PublicClient } from '../config/s3.js';
 import { redis } from '../config/redis.js';
 import { KnowledgeDocument } from '../models/Document.js';
 import { DocumentChunk } from '../models/Chunk.js';
@@ -44,7 +44,7 @@ router.post('/presign', requireAuth, async (req: AuthRequest, res) => {
       ContentType: contentType,
     });
 
-    const uploadUrl = await getSignedUrl(s3Client, command, { expiresIn: 300 });
+    const uploadUrl = await getSignedUrl(s3PublicClient, command, { expiresIn: 300 });
     res.json({ uploadUrl, documentId: doc._id, s3Key });
   } catch (err: any) {
     res.status(400).json({ error: err.message || 'Presign failed' });

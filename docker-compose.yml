@@ -1,32 +1,115 @@
-services:
-  mongodb:
+﻿services:
+  rag-mongo:
     image: mongodb/mongodb-atlas-local:latest
     container_name: rag-mongo
     ports:
       - "27017:27017"
     volumes:
       - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  redis:
+  rag-redis:
     image: redis:7-alpine
     container_name: rag-redis
     ports:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
-  minio:
-    image: cgr.dev/chainguard/minio:latest
+  rag-minio:
+    image: minio/minio:latest
     container_name: rag-minio
     ports:
-      - "9000:9000" # S3 API endpoint
-      - "9001:9001" # Web UI Console (http://localhost:9001)
+      - "9000:9000"
+      - "9001:9001"
     environment:
       MINIO_ROOT_USER: admin
       MINIO_ROOT_PASSWORD: password123
     command: server /data --console-address ":9001"
     volumes:
       - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rag-api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: rag-api
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./apps/api/.env
+    environment:
+      PORT: 5000
+      MONGO_URI: mongodb://rag-mongo:27017/rag_saas?directConnection=true
+      REDIS_HOST: rag-redis
+      REDIS_PORT: 6379
+      MINIO_ENDPOINT: http://rag-minio:9000
+      MINIO_PUBLIC_ENDPOINT: http://localhost:9000
+      MINIO_ACCESS_KEY: admin
+      MINIO_SECRET_KEY: password123
+      MINIO_BUCKET: rag-documents
+      CLIENT_URL: http://localhost:3000
+    depends_on:
+      rag-mongo:
+        condition: service_healthy
+      rag-redis:
+        condition: service_healthy
+      rag-minio:
+        condition: service_healthy
+    restart: unless-stopped
+
+  rag-worker:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: rag-worker
+    command: ["node", "dist/workers/ingestion.worker.js"]
+    env_file:
+      - ./apps/api/.env
+    environment:
+      MONGO_URI: mongodb://rag-mongo:27017/rag_saas?directConnection=true
+      REDIS_HOST: rag-redis
+      REDIS_PORT: 6379
+      MINIO_ENDPOINT: http://rag-minio:9000
+      MINIO_PUBLIC_ENDPOINT: http://localhost:9000
+      MINIO_ACCESS_KEY: admin
+      MINIO_SECRET_KEY: password123
+      MINIO_BUCKET: rag-documents
+    depends_on:
+      rag-mongo:
+        condition: service_healthy
+      rag-redis:
+        condition: service_healthy
+      rag-minio:
+        condition: service_healthy
+    restart: unless-stopped
+
+  rag-web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:5000/api/v1
+    container_name: rag-web
+    ports:
+      - "3000:3000"
+    depends_on:
+      - rag-api
+    restart: unless-stopped
 
 volumes:
   mongo_data:
