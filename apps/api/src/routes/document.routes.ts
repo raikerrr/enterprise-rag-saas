@@ -6,7 +6,7 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import { requireAuth, AuthRequest } from '../middleware/auth.js';
 import { s3Client, s3PublicClient } from '../config/s3.js';
-import { redis } from '../config/redis.js';
+import { redis, createRedisClient } from '../config/redis.js';
 import { KnowledgeDocument } from '../models/Document.js';
 import { DocumentChunk } from '../models/Chunk.js';
 import { env } from '../config/env.js';
@@ -14,7 +14,7 @@ import { env } from '../config/env.js';
 const router = Router();
 
 export const ingestionQueue = new Queue('ingestion-queue', {
-  connection: { host: env.REDIS_HOST, port: env.REDIS_PORT },
+  connection: createRedisClient('BullMQ Queue'),
 });
 
 // 1. Generate Pre-Signed URL for direct MinIO upload
@@ -136,5 +136,6 @@ router.delete('/:id', requireAuth, async (req: AuthRequest, res) => {
 });
 
 export default router;
+
 
 

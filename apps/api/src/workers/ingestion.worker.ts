@@ -1,4 +1,5 @@
-﻿import { Worker } from 'bullmq';
+﻿import { createRedisClient } from '../config/redis.js';
+import { Worker } from 'bullmq';
 import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { GoogleGenAI } from '@google/genai';
 import { PDFParse } from 'pdf-parse';
@@ -103,7 +104,7 @@ async function startWorker() {
         throw err;
       }
     },
-    { connection: { host: env.REDIS_HOST, port: env.REDIS_PORT } }
+    { connection: createRedisClient('BullMQ Worker') }
   );
 
   console.log('🚀 BullMQ Ingestion Worker listening...');
@@ -111,3 +112,4 @@ async function startWorker() {
 }
 
 startWorker();
+
