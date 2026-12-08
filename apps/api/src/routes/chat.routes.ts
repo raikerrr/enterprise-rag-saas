@@ -494,9 +494,25 @@ router.get('/history/:sessionId', requireAuth, async (req: AuthRequest, res) => 
   res.json({ messages: history });
 });
 
-export default router;
-
-id',
+router.get('/sessions', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const orgId = new mongoose.Types.ObjectId(req.user!.orgId);
+    const sessions = await ChatMessage.aggregate([
+      { $match: { orgId } },
+      { $sort: { createdAt: 1 } },
+      {
+        $group: {
+          _id: '$sessionId',
+          title: { $first: '$content' },
+          updatedAt: { $last: '$createdAt' },
+          messageCount: { $sum: 1 },
+        },
+      },
+      { $sort: { updatedAt: -1 } },
+      {
+        $project: {
+          _id: 0,
+          sessionId: '$_id',
           title: { $substrCP: ['$title', 0, 60] },
           messageCount: 1,
           updatedAt: 1,
